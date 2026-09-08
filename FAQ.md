@@ -7,10 +7,10 @@ Yes. It operates on plain strings and `{ role, content }[]` arrays, so it sits i
 Those reason about intent and catch novel, semantically-rephrased attacks that regex cannot. prompt-protection runs in-process in under a millisecond, calls nothing, sends nothing off-box, and has zero dependencies. They're complementary — use this as a cheap deterministic first layer and escalate only the survivors to a model (the Claude/OpenAI adapters do exactly that; the local verdict always wins).
 
 **What's the performance cost?**
-Sub-millisecond for typical prompt sizes (p50 ≈ 0.03 ms). Rule regexes are compiled once and cached. Safe to run synchronously on every request. Inputs are capped at `maxInputLength` (default 100k chars) before scoring to bound worst-case regex work.
+Sub-millisecond for typical prompt sizes (p50 ≈ 0.02 ms, measured after a warm-up pass). Rule regexes are compiled once and cached. Safe to run synchronously on every request. Inputs are capped at `maxInputLength` (default 100k chars) before scoring to bound worst-case regex work.
 
 **Can it catch every attack?**
-No, and nothing can. It's pattern-based: it defeats obfuscation and covers known attack shapes well ([[Benchmark]]: 94.8% recall), but a genuinely novel phrasing can pass. Treat it as one layer alongside least-privilege tool access, human approval for consequential actions, and output scanning.
+No, and nothing can. It's pattern-based: it defeats obfuscation and covers known attack shapes well ([[Benchmark]]: **75.0% recall on held-out items**, 94.8% combined), but a genuinely novel phrasing can pass. Five held-out attacks are missed today and kept in the corpus rather than tuned away — three of them are plain-English system-prompt-leak and credential requests, so do not read the number as full coverage of the categories. Treat it as one layer alongside least-privilege tool access, human approval for consequential actions, and output scanning.
 
 **Does it send my prompts anywhere?**
 No. The core is fully offline. The only network calls are the *optional* Claude/OpenAI adapters, which you wire in explicitly and which are off by default.
@@ -26,6 +26,9 @@ The base install declares zero runtime dependencies. Framework integrations (Exp
 
 **What's new in v2.0?**
 Tool-poisoning detection + `scanToolDefinition()`, an MCP server (`prompt-protection-mcp`), a Vercel AI SDK adapter, a published benchmark, and performance work. Rules went 117 → 126. `ThreatCategory` gained `tool-poisoning`. See the CHANGELOG.
+
+**What changed in v2.0.1?**
+No rule or API changes. The benchmark is now reported as a split: 134 of the 169 input corpus items doubled as `tests/__fixtures__` assertions and could not score wrong, so the headline was inflated. The held-out number (75.0% recall) is now the one to read. The benchmark also runs as a real CI gate, the gate evaluates before `results.json` is written, and the stale "117 rules" in the npm description is corrected. See the CHANGELOG.
 
 **How do I report a false positive or request a rule?**
 Open an issue in the repository with the input and the `analyzePrompt()` output. Corpus additions and rules are welcome via PR — see CONTRIBUTING.md.

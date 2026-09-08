@@ -12,10 +12,10 @@ Runs fully **in-process**: no API call, no network round-trip, no prompt text le
 
 An LLM has no privilege boundary inside its context — your system prompt and a hostile user string are the same tokens with the same authority. You cannot close that hole from inside the prompt; defence has to happen in your code, around the model call. prompt-protection is that layer: deterministic, fast, and private.
 
-## At a glance (v2.0)
+## At a glance (v2.0.1)
 
 - **126 detection rules** — 106 input across 8 threat categories + 20 output rules
-- **Measured**: 94.8% catch rate, 98.9% precision, 1.4% false-positive rate on input detection ([[Benchmark]])
+- **Measured, split honestly**: **75.0% catch rate / 93.8% precision / 6.7% FP on the held-out set** — the only corpus items never used as test fixtures. Combined (incl. the 134 that double as fixtures): 94.8% / 98.9% / 1.4% ([[Benchmark]])
 - **Three-way verdicts** — `allow` / `flag` / `block`, so medium-confidence hits are logged, not thrown at users
 - **Obfuscation-resistant** — defeats homoglyphs, zero-width chars, bidi overrides, nested base64/URL encoding
 - **Agentic-ready** — tool-poisoning detection, an MCP server, and a Vercel AI SDK adapter ([[Agentic AI and MCP]])
