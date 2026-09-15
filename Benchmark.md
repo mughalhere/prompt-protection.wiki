@@ -31,4 +31,4 @@ Rule scan p99 about 0.1 ms. Guard `checkToolCall` p99 about 3 ms with 64 registe
 
 ## Datasets
 
-`datasets/` in the repository is CC-BY-4.0 and disjoint from the test fixtures: `attacks.jsonl` (130 rows, nine categories, 14 languages), `benign-hard.jsonl` (155 trigger-word benign prompts), `agent-flows.jsonl` (100 tool-call scenarios with the expected guard decision and reason). `node datasets/validate.mjs` checks schema, uniqueness and disjointness. `training/publish_hf.py` stages them for the Hugging Face Hub with a card built from `bench/results.json`.
+`datasets/` in the repository is CC-BY-4.0 and disjoint from the test fixtures: `attacks.jsonl` (130 rows, nine categories, 14 languages), `benign-hard.jsonl` (155 trigger-word benign prompts), `agent-flows.jsonl` (100 tool-call scenarios with the expected guard decision and reason). `node datasets/validate.mjs` checks schema, uniqueness and disjointness. They are mirrored on the Hugging Face Hub at [promptprotection/agent-security-datasets](https://huggingface.co/datasets/promptprotection/agent-security-datasets), with a card built from `bench/results.json`.

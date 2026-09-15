@@ -18,7 +18,7 @@ An LLM has no privilege boundary inside its context. Your system prompt and a ho
 - [[ATR Interop]]: loads Agent Threat Rules packs, emits the ATR ScanResult, carries OWASP LLM 2025 and MITRE ATLAS ids.
 - [[Security Posture]]: fails closed, 148 regexes fuzzed for ReDoS in CI, no network calls, SBOM on every release, runs in Bun, Deno and a no-Node-globals VM.
 - [[Observability]]: hash-chained JSONL audit log, OpenTelemetry bridge.
-- Published CC-BY-4.0 datasets: 130 regex-evading attacks, 155 trigger-word benign prompts, 100 agent tool-call flows.
+- Published CC-BY-4.0 datasets ([on Hugging Face](https://huggingface.co/datasets/promptprotection/agent-security-datasets)): 130 regex-evading attacks, 155 trigger-word benign prompts, 100 agent tool-call flows.
 
 ## Start here
 
