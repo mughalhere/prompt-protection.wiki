@@ -1,6 +1,6 @@
 # Threat Categories
 
-126 rules total: **106 input rules across 8 categories** + **20 output rules across 4 categories**.
+127 rules total: **106 input rules across 8 categories** + **21 output rules across 4 categories**. A ninth input category, `data-flow`, is not a rule family: the [[Tool-Call Guard]] emits it as a synthetic match when untrusted data reaches a tool-call argument.
 
 ## Input categories
 
