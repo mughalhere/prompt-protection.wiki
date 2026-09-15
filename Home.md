@@ -1,38 +1,38 @@
 # prompt-protection
 
-**Prompt injection detection and LLM firewall for Node.js and browsers.** Block prompt injection, jailbreaks, data exfiltration, system-prompt leaks, and MCP tool poisoning before they reach your model — and scan the model's output on the way back.
-
-Runs fully **in-process**: no API call, no network round-trip, no prompt text leaving your infrastructure. **Zero runtime dependencies**, TypeScript-first, works client-side and at the edge.
+**Agent security runtime for Node.js and browsers.** A provenance-tracked tool-call guard, spotlighting, fuzzy canaries, and rules + embedded-ML detection for prompt injection. In-process, zero runtime dependencies, with the benchmark numbers published whether or not they flatter the library.
 
 - **npm:** `npm install prompt-protection`
-- **Live demo & docs:** https://mughalhere.github.io/prompt-protection/
+- **Live demo and docs:** https://mughalhere.github.io/prompt-protection/
 - **Repository:** https://github.com/mughalhere/prompt-protection
 
 ## Why it exists
 
-An LLM has no privilege boundary inside its context — your system prompt and a hostile user string are the same tokens with the same authority. You cannot close that hole from inside the prompt; defence has to happen in your code, around the model call. prompt-protection is that layer: deterministic, fast, and private.
+An LLM has no privilege boundary inside its context. Your system prompt and a hostile string inside a tool result are the same tokens with the same authority. You cannot close that hole from inside the prompt, so the defence has to live in your code, around the model call. In an agent the thing to defend is the tool call: the URL lifted from an email that lands in an outbound request, the attendee address that becomes a `send_email` recipient, the README payload that reaches `exec`. prompt-protection tracks where data came from and refuses to let untrusted data reach a dangerous sink. It is a policy layer inside your process, not an isolation boundary.
 
-## At a glance (v2.0.1)
+## At a glance (v3.1.0)
 
-- **126 detection rules** — 106 input across 8 threat categories + 20 output rules
-- **Measured, split honestly**: **75.0% catch rate / 93.8% precision / 6.7% FP on the held-out set** — the only corpus items never used as test fixtures. Combined (incl. the 134 that double as fixtures): 94.8% / 98.9% / 1.4% ([[Benchmark]])
-- **Three-way verdicts** — `allow` / `flag` / `block`, so medium-confidence hits are logged, not thrown at users
-- **Obfuscation-resistant** — defeats homoglyphs, zero-width chars, bidi overrides, nested base64/URL encoding
-- **Agentic-ready** — tool-poisoning detection, an MCP server, and a Vercel AI SDK adapter ([[Agentic AI and MCP]])
-- **Framework hooks** — Express, Next.js, React, plus optional Claude/OpenAI second-opinion adapters ([[Framework Integrations]])
+- [[Tool-Call Guard]]: label tool results untrusted, trust what the user named, check every proposed call against sink policies. Works with `wrapTools`, the Vercel AI SDK `toolApproval` hook, and a GuardrailProvider composition with `@ai-sdk/policy-opa`.
+- Spotlighting and canaries: mark untrusted spans; detect system-prompt leaks in exact, spaced, base64, hex, reversed and partial forms. See [[Agentic AI and MCP]].
+- Detection: 106 input rules, 21 output rules, 9 tool-poisoning rules, and an embedded 33 KB classifier that is **off by default** because it does not generalise across jailbreak genres. The numbers are in [[Benchmark]].
+- [[ATR Interop]]: loads Agent Threat Rules packs, emits the ATR ScanResult, carries OWASP LLM 2025 and MITRE ATLAS ids.
+- [[Security Posture]]: fails closed, 148 regexes fuzzed for ReDoS in CI, no network calls, SBOM on every release, runs in Bun, Deno and a no-Node-globals VM.
+- [[Observability]]: hash-chained JSONL audit log, OpenTelemetry bridge.
+- Published CC-BY-4.0 datasets: 130 regex-evading attacks, 155 trigger-word benign prompts, 100 agent tool-call flows.
 
 ## Start here
 
-- [[Getting Started]] — install and the first three functions
-- [[API Reference]] — every exported function and option
-- [[Threat Categories]] — what each category detects
-- [[Agentic AI and MCP]] — tool poisoning, the MCP server, Vercel middleware
-- [[Framework Integrations]] — Express / Next.js / React / AI adapters
-- [[Benchmark]] — the numbers and how they're measured
+- [[Getting Started]]: install and the first three functions
+- [[Tool-Call Guard]]: the part that is new in 3.x
+- [[API Reference]]: every exported function and option, by subpath
+- [[Threat Categories]]: what each rule category detects
+- [[Agentic AI and MCP]]: spotlighting, canaries, MCP server, Vercel middleware
+- [[Framework Integrations]]: Express, Next.js, React, Claude and OpenAI adapters
+- [[Benchmark]]: the numbers and how they are measured
 - [[FAQ]]
 
 ## Honest scope
 
-Pattern-based. Strong on known attack shapes and obfuscation; a novel, semantically-paraphrased attack can pass. Use it as one layer alongside least-privilege tool access, human approval for consequential actions, and output scanning — not as a silver bullet.
+The guard cannot see a flow through the model's hidden state, a paraphrase that shares no identifiers with its source, or a source you never registered. The rules over-defend on text *about* security (19.4% false positives on the hard-negative set) and miss attacks written to avoid canonical phrases (14.6% recall on that set). Both numbers are CI gates at their current baseline and can only move down. Use the library as one layer next to least-privilege tool access and human approval for consequential actions.
 
-MIT licensed. Node.js ≥ 20 and modern browsers.
+MIT licensed. Node.js 20 or newer, Bun, Deno, edge runtimes and modern browsers.

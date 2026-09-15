@@ -1,6 +1,6 @@
 # Framework Integrations
 
-Each integration is a separate export subpath. Framework SDKs are **optional peer dependencies** — the base install stays zero-dependency.
+Each integration is a separate export subpath. Framework SDKs are **optional peer dependencies**, the base install stays zero-dependency.
 
 ## Express
 
@@ -56,11 +56,11 @@ function ChatInput() {
 }
 ```
 
-Fully offline — zero network calls. `enableSession` correlates deferred follow-ups with recently blocked turns.
+Fully offline: zero network calls. `enableSession` correlates deferred follow-ups with recently blocked turns.
 
 ## Vercel AI SDK
 
-See [[Agentic AI and MCP]] — `promptProtectionMiddleware()` for `wrapLanguageModel`.
+See [[Agentic AI and MCP]]: `promptProtectionMiddleware()` for `wrapLanguageModel`.
 
 ## AI second-opinion adapters
 

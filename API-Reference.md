@@ -73,7 +73,7 @@ import { createConsoleLogger } from 'prompt-protection';
 analyzePrompt(input, {
   logger: { log: (event) => sink.track(event) },
   logLevels: ['blocked', 'flagged'],   // default
-  includeContent: false,               // default — no prompt text in events
+  includeContent: false,               // default: no prompt text in events
 });
 ```
 
@@ -84,7 +84,7 @@ Events carry `type`, `score`, `action`, `severity`, `categories`, `ruleIds`, and
 | Option | Type | Default | Notes |
 |---|---|---|---|
 | `threshold` | number | 35 (input) / 40 (output) | block cutoff |
-| `flagThreshold` | number | — | review band below `threshold` |
+| `flagThreshold` | number |, | review band below `threshold` |
 | `customRules` | PatternRule[] | [] | additional rules |
 | `disabledCategories` | ThreatCategory[] | [] | skip categories |
 | `disabledRuleIds` | string[] | [] | skip specific rules |
@@ -102,7 +102,7 @@ import { verifyPrompt, type PatternRule } from 'prompt-protection';
 const rules: PatternRule[] = [{
   id: 'custom-competitor-identity',
   category: 'social-engineering',
-  pattern: /you are actually gpt-4/i,   // compiled /gi by the engine — no flags
+  pattern: /you are actually gpt-4/i,   // compiled /gi by the engine, no flags
   weight: 8,                            // 1–10
   precision: 'high',                    // 'high' | 'medium' | 'low'
   description: 'Competitor identity hijack',
@@ -112,6 +112,24 @@ verifyPrompt(input, { customRules: rules });
 ```
 
 Patterns run against **normalized** text (lowercased, decoded, homoglyph-folded on input). Verify a regex against `normalize()` output, not raw input.
+
+## Subpaths (3.x)
+
+| Import | What it holds |
+|---|---|
+| `prompt-protection` | `analyzePrompt`, `verifyPrompt`, `stripPrompt`, `scanToolDefinition`, `analyzeOutput`, `verifyPromptAsync`, `createProtectionSession`, `normalize`, `RULES_VERSION`, `INTERNAL_ERROR_RULE`, spotlight and canary functions, every type |
+| `prompt-protection/lite` | rules-only build of the same surface, 20 KB gzipped, no classifier |
+| `prompt-protection/guard` | `createGuard`, `ToolCallBlockedError`, sink helpers, policy helpers ([[Tool-Call Guard]]) |
+| `prompt-protection/spotlight`, `/canary` | `spotlight`, `unspotlight`, `spotlightInstruction`; `createCanary`, `injectCanary`, `detectCanary`, `promptSimilarity` |
+| `prompt-protection/ml` | `mlClassifier`, `predict`, `featurize`; off by default in `analyzePrompt` (`ml: 'escalate' | 'hybrid'` to enable) |
+| `prompt-protection/atr`, `/atr/yaml` | `loadAtrRules`, `toAtrFindings`, `RULE_MAPPINGS`, `parseAtrYaml` ([[ATR Interop]]) |
+| `prompt-protection/audit`, `/otel` | `createAuditLog`, `replayAuditLog`; `createOtelLogger` ([[Observability]]) |
+| `prompt-protection/adapters/vercel`, `/adapters/vercel-guardrail` | middleware; `createGuardrailProvider`, `composeToolApproval` |
+| `prompt-protection/adapters/claude`, `/adapters/openai` | second-opinion LLM adapters for `verifyPromptAsync` |
+| `prompt-protection/middleware/express`, `/middleware/nextjs`, `/react` | framework bindings ([[Framework Integrations]]) |
+| `prompt-protection/mcp` | `createProtectionMcpServer`; binary `prompt-protection-mcp` |
+
+Options added in 3.x on `AnalyzeOptions` and `OutputAnalysisOptions`: `ml` (`'off'` default), `failMode` (`'closed'` default, see [[Security Posture]]), `canary` and `systemPrompt` on output scans. Results gain `ml?`, `error?` and `canary?`.
 
 ## Exports
 
