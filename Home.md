@@ -10,15 +10,16 @@
 
 An LLM has no privilege boundary inside its context. Your system prompt and a hostile string inside a tool result are the same tokens with the same authority. You cannot close that hole from inside the prompt, so the defence has to live in your code, around the model call. In an agent the thing to defend is the tool call: the URL lifted from an email that lands in an outbound request, the attendee address that becomes a `send_email` recipient, the README payload that reaches `exec`. prompt-protection tracks where data came from and refuses to let untrusted data reach a dangerous sink. It is a policy layer inside your process, not an isolation boundary.
 
-## At a glance (v3.1.0)
+## At a glance (v4.1.0)
 
-- [[Tool-Call Guard]]: label tool results untrusted, trust what the user named, check every proposed call against sink policies. Works with `wrapTools`, the Vercel AI SDK `toolApproval` hook, and a GuardrailProvider composition with `@ai-sdk/policy-opa`.
+- Three API tiers since 4.0: the root entry is the stable tier only, engine plumbing moved to `prompt-protection/internal`, previews are marked. See [[API Reference]].
+- [[Tool-Call Guard]]: label tool results untrusted, trust what the user named, check every proposed call against sink policies. Works with `wrapTools`, the Vercel AI SDK `toolApproval` hook, and a GuardrailProvider composition with `@ai-sdk/policy-opa`. Since 4.1 taint survives agent memory (`memoryRead`, lineage labels), sub-agent handoffs (`fork` / `handoff`) and human approvals (`approvalCard` / `confirm`, the approved arguments are the ones that run), destinations split across arguments still correlate, and every decision carries stable reason codes.
 - Spotlighting and canaries: mark untrusted spans; detect system-prompt leaks in exact, spaced, base64, hex, reversed and partial forms. See [[Agentic AI and MCP]].
 - Detection: 106 input rules, 21 output rules, 9 tool-poisoning rules, and an embedded 33 KB classifier that is **off by default** because it does not generalise across jailbreak genres. The numbers are in [[Benchmark]].
 - [[ATR Interop]]: loads Agent Threat Rules packs, emits the ATR ScanResult, carries OWASP LLM 2025 and MITRE ATLAS ids.
-- [[Security Posture]]: fails closed, 148 regexes fuzzed for ReDoS in CI, no network calls, SBOM on every release, runs in Bun, Deno and a no-Node-globals VM.
+- [[Security Posture]]: fails closed, 149 regexes fuzzed for ReDoS in CI, no network calls, SBOM on every release, runs in Bun, Deno and a no-Node-globals VM.
 - [[Observability]]: hash-chained JSONL audit log, OpenTelemetry bridge.
-- Published CC-BY-4.0 datasets ([on Hugging Face](https://huggingface.co/datasets/promptprotection/agent-security-datasets)): 130 regex-evading attacks, 155 trigger-word benign prompts, 100 agent tool-call flows.
+- Published CC-BY-4.0 datasets ([on Hugging Face](https://huggingface.co/datasets/promptprotection/agent-security-datasets)): 130 regex-evading attacks, 155 trigger-word benign prompts, 120 agent tool-call flows (20 multi-step since 4.1).
 
 ## Start here
 

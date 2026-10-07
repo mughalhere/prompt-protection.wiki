@@ -55,8 +55,11 @@ In evaluation order. The most severe verdict wins.
 
 | Policy | Verdict | When |
 |---|---|---|
+| `approval-mismatch` (4.1) | block | a confirmed approval exists for this call id but the arguments changed since the card was shown |
+| `approval-expired` (4.1) | confirm | the matching approval expired or was already spent |
 | `plan-violation` | block | tool is outside the `plan()` allow-list |
 | `injection-source-flow` | block | a source that itself scored as injection flows into an exfil or exec sink |
+| `lineage-untrusted` (4.1) | block | a value whose lineage reaches a `blocked` source (memory entry, handoff, derivation) flows into an exfil or exec sink |
 | `untrusted-to-exfil-sink` | block | any flow into network, email or message |
 | `untrusted-to-exec` | block | any flow into exec, or a payload or path flow into file-write |
 | `untrusted-to-payment` | confirm | any flow into a payment sink |
@@ -64,11 +67,35 @@ In evaluation order. The most severe verdict wins.
 | `injection-then-sink` | flag | a source scored as injection this turn and a sink is called, with no detectable flow (the paraphrase case) |
 | `args-injection` | flag | the arguments themselves score as injection |
 
-`confirm` maps to `action: 'flag'` with `requiresConfirmation: true`; the Vercel bridge turns it into `user-approval`. Replace the list with `policies: [...]` or add your own `{ id, evaluate(ctx) }`.
+`confirm` maps to `action: 'flag'` with `requiresConfirmation: true`; the Vercel bridge turns it into `user-approval`. Replace the list with `policies: [...]` or add your own `{ id, evaluate(ctx) }`. A minor may append policies, and an override replaces the whole list, so spread `DEFAULT_POLICIES` to keep up.
+
+Every decision carries `reasons: DecisionReason[]` (stable codes, highest severity first; see `docs/CONFORMANCE.md`), `depth` (sub-agent hops) and, when one applied, `approval`.
+
+## Taint across memory, sub-agents and approvals (4.1)
+
+Three places taint used to leak:
+
+```ts
+// Memory: persist the entry next to the value and read it back next session with its lineage.
+const { store, entry } = guard.taintMemoryWrite('summarise', summary, { key: 'notes/today' });
+if (store) await db.put(entry.key, { value: summary, entry });
+// later, in a new guard:
+guard.memoryRead([savedEntry]);               // blocked lineage into an exfil/exec sink → 'lineage-untrusted'
+
+// Sub-agents: the child inherits sources, labels and trusted identifiers; depth increments.
+const child = guard.fork();                   // or createGuard({ inherit: guard.handoff() }) across a boundary
+
+// Approvals: what the human saw is what runs.
+const card = await guard.approvalCard(call);  // rendered fields with tainted marks, card.digest
+guard.confirm(card.id, card.digest, 'alice'); // the UI echoes the digest back
+guard.checkToolCall(call);                    // identical args → allow ('approved'); changed args → block ('approval-mismatch')
+```
+
+`MemoryEntry` carries a `TrustLabel` (`system` < `user` < `tool` < `untrusted` < `blocked`), lineage edges with strengths (edges at or above 0.5 propagate the parent's label) and the `rulesVersion` it was scored under, so a read under newer rules re-scores. `guard.derive(value, fromSourceIds)` registers an app-visible derivation (a summary, an extracted field) that inherits its parents' labels. An approval is single-use with a 10-minute TTL by default (`approvals: { ttlMs, maxPending }`); an approved, canonically identical call clears a `confirm`, never a `block`. `canonicalJson` follows RFC 8785 and fails closed on `NaN`, `BigInt`, `Map`/`Set` and cycles.
 
 ## Memory, receipts, composition
 
-- `guard.taintMemoryWrite(tool, value)` labels a tool result before you persist it to agent memory and refuses (`store: false`) when it scores as injection (OWASP ASI06). When spotlighting is configured it returns the spotlit text to store instead of the raw text.
+- `guard.taintMemoryWrite(tool, value)` labels a tool result before you persist it to agent memory and refuses (`store: false`) when it scores as injection (OWASP ASI06). When spotlighting is configured it returns the spotlit text to store instead of the raw text. Since 4.1 it also returns the `entry` to persist (see above).
 - `guard.lastDecision(toolCallId)` returns the most recent decision for a call id, for approval UIs.
 - `prompt-protection/adapters/vercel-guardrail` implements the GuardrailProvider shape from vercel/ai#13434: `beforeToolCall` returns allow/deny/approve with a value-free context, `afterToolCall` writes SHA-256 hash-chained receipts, `prepareStep` quarantines sink tools for the rest of a turn in which a source scored as injection. `composeToolApproval(opa, provider.toolApproval())` merges approval functions with deny winning.
 

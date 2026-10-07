@@ -2,6 +2,8 @@
 
 All functions are pure and synchronous unless noted. Input is a `string` or a `ChatMessage[]`.
 
+Since 4.0 the package has three tiers ([docs/API_STABILITY.md](https://github.com/mughalhere/prompt-protection/blob/main/docs/API_STABILITY.md)). The root entry exports exactly the **stable** tier: `analyzePrompt`, `verifyPrompt`, `stripPrompt`, `verifyPromptAsync`, `analyzeOutput`, `scanToolDefinition`, `createProtectionSession`, `createConsoleLogger`, `PromptInjectionError`, `ClaudeAdapter`, `OpenAIAdapter`, `RULES_VERSION` and the types. Engine plumbing (`normalize`, `resolveAction`, `precisionAllowsBlock`, `computeSeverity`, `analyzePromptWith`, the rule arrays) lives on `prompt-protection/internal` with no compatibility contract. `tests/api-surface.test.ts` enforces both lists. Migration from 3.x: [docs/migrations/v4.md](https://github.com/mughalhere/prompt-protection/blob/main/docs/migrations/v4.md).
+
 ## `analyzePrompt(input, options?) → AnalysisResult`
 
 Full scored analysis, never throws.
@@ -113,24 +115,32 @@ verifyPrompt(input, { customRules: rules });
 
 Patterns run against **normalized** text (lowercased, decoded, homoglyph-folded on input). Verify a regex against `normalize()` output, not raw input.
 
-## Subpaths (3.x)
+## Subpaths (4.x)
 
-| Import | What it holds |
-|---|---|
-| `prompt-protection` | `analyzePrompt`, `verifyPrompt`, `stripPrompt`, `scanToolDefinition`, `analyzeOutput`, `verifyPromptAsync`, `createProtectionSession`, `normalize`, `RULES_VERSION`, `INTERNAL_ERROR_RULE`, spotlight and canary functions, every type |
-| `prompt-protection/lite` | rules-only build of the same surface, 20 KB gzipped, no classifier |
-| `prompt-protection/guard` | `createGuard`, `ToolCallBlockedError`, sink helpers, policy helpers ([[Tool-Call Guard]]) |
-| `prompt-protection/spotlight`, `/canary` | `spotlight`, `unspotlight`, `spotlightInstruction`; `createCanary`, `injectCanary`, `detectCanary`, `promptSimilarity` |
-| `prompt-protection/ml` | `mlClassifier`, `predict`, `featurize`; off by default in `analyzePrompt` (`ml: 'escalate' | 'hybrid'` to enable) |
-| `prompt-protection/atr`, `/atr/yaml` | `loadAtrRules`, `toAtrFindings`, `RULE_MAPPINGS`, `parseAtrYaml` ([[ATR Interop]]) |
-| `prompt-protection/audit`, `/otel` | `createAuditLog`, `replayAuditLog`; `createOtelLogger` ([[Observability]]) |
-| `prompt-protection/adapters/vercel`, `/adapters/vercel-guardrail` | middleware; `createGuardrailProvider`, `composeToolApproval` |
-| `prompt-protection/adapters/claude`, `/adapters/openai` | second-opinion LLM adapters for `verifyPromptAsync` |
-| `prompt-protection/middleware/express`, `/middleware/nextjs`, `/react` | framework bindings ([[Framework Integrations]]) |
-| `prompt-protection/mcp` | `createProtectionMcpServer`; binary `prompt-protection-mcp` |
+Tier in brackets: **S** stable (full semver), **P** preview (may change in a minor, listed under "Preview changes" in the CHANGELOG), **I** internal (no contract).
+
+| Import | Tier | What it holds |
+|---|---|---|
+| `prompt-protection` | S | the twelve stable exports above and every type |
+| `prompt-protection/internal` | I | `normalize`, `resolveAction`, `precisionAllowsBlock`, `computeSeverity`, `analyzePromptWith`, `INTERNAL_ERROR_RULE`, message helpers, `ALL_RULES`, `OUTPUT_RULES`, `TOOL_RULES` and the per-category rule arrays |
+| `prompt-protection/lite` | P | rules-only build, no classifier, 20 KB gzipped |
+| `prompt-protection/guard` | S | `createGuard`, `ToolCallBlockedError`, `checkToolCall`, sink helpers, the policy objects and `DEFAULT_POLICIES`, provenance helpers; since 4.1 also `canonicalJson` / `digest` / `digestSyncWeak`, `DecisionReason` / `DECISION_REASONS` / `isDecisionReason`, memory lineage (`MemoryEntry`, `TrustLabel`, `deriveLabel`), handoff (`TaintHandoff`, `isTaintHandoff`) and approvals (`createApprovalStore`, `renderApprovalCard`, `ApprovalMismatchError`) ([[Tool-Call Guard]]) |
+| `prompt-protection/spotlight`, `/canary` | P | `spotlight`, `unspotlight`, `spotlightInstruction`; `createCanary`, `injectCanary`, `detectCanary`, `promptSimilarity` |
+| `prompt-protection/ml` | P | `mlClassifier`, `predict`, `featurize`; off by default in `analyzePrompt` (`ml: 'escalate' | 'hybrid'` to enable) |
+| `prompt-protection/atr`, `/atr/yaml` | P | `loadAtrRules`, `toAtrFindings`, `RULE_MAPPINGS`, `parseAtrYaml` ([[ATR Interop]]) |
+| `prompt-protection/audit`, `/otel` | P | `createAuditLog`, `replayAuditLog`; `createOtelLogger` ([[Observability]]) |
+| `prompt-protection/adapters/vercel` | S | middleware for the Vercel AI SDK |
+| `prompt-protection/adapters/vercel-guardrail` | P | `createGuardrailProvider`, `composeToolApproval` |
+| `prompt-protection/adapters/claude`, `/adapters/openai` | S | second-opinion LLM adapters for `verifyPromptAsync` |
+| `prompt-protection/middleware/express`, `/middleware/nextjs`, `/react` | S | framework bindings ([[Framework Integrations]]) |
+| `prompt-protection/mcp` | S | `createProtectionMcpServer`; binary `prompt-protection-mcp` |
 
 Options added in 3.x on `AnalyzeOptions` and `OutputAnalysisOptions`: `ml` (`'off'` default), `failMode` (`'closed'` default, see [[Security Posture]]), `canary` and `systemPrompt` on output scans. Results gain `ml?`, `error?` and `canary?`.
 
+## Open unions
+
+`ThreatCategory`, `ProtectionEvent['type']`, `ProtectionEvent['direction']`, guard `SinkKind`, `FlowKind`, `DecisionReason`, `TrustLabel` and `LineageKind` are `'known' | ... | (string & {})`: new members arrive in minors, so handle an unknown value as `flag` and do not `switch` exhaustively over them. `Action`, `SeverityLevel`, `RulePrecision`, `FailMode` and guard `PolicyAction` are closed and stable.
+
 ## Exports
 
-Rule arrays (`ALL_RULES`, `OUTPUT_RULES`, `TOOL_RULES`, and per-category arrays incl. `toolPoisoningRules`), `PromptInjectionError`, `resolveAction`, `precisionAllowsBlock`, message helpers, and all types are exported from the root.
+The root exports only the stable tier listed at the top of this page. Rule arrays, `resolveAction`, `precisionAllowsBlock` and the message helpers moved to `prompt-protection/internal` in 4.0. The numbered guard behaviours the test suite asserts are in [docs/CONFORMANCE.md](https://github.com/mughalhere/prompt-protection/blob/main/docs/CONFORMANCE.md).

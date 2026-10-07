@@ -27,6 +27,9 @@ The base install declares zero runtime dependencies. Framework integrations (Exp
 **How do I report a false positive or request a rule?**
 Open an issue in the repository with the input and the `analyzePrompt()` output. Corpus additions and rules are welcome via PR, see CONTRIBUTING.md.
 
+**What changed in 4.0 and 4.1?**
+4.0 is a surface cut, not a behaviour change: the root entry exports only the stable tier, engine plumbing moved to `prompt-protection/internal`, result unions became open so additions are not breaking, and `docs/API_STABILITY.md` names the tiers and the release cadence (majors at least six months apart, with a migration document). 4.1 is additive to the guard: canonical JSON (RFC 8785) and digests, stable reason codes on every decision, memory lineage (`memoryRead`, `derive`), sub-agent handoffs (`fork`, `handoff`, `absorb`), approval integrity (`approvalCard`, `confirm`), split-identifier detection, two new rules closing the documented `af-037` miss, and a numbered conformance suite (`docs/CONFORMANCE.md`). 4.0 verdicts on the original 100 agent-flow rows are unchanged and gated.
+
 **What changed in 3.0 and 3.1?**
 3.0 added the [[Tool-Call Guard]], spotlighting, canaries, the embedded classifier, the published datasets and a multi-set benchmark. 3.1 made it production-grade: fail-closed semantics, every regex fuzzed for ReDoS, [[ATR Interop]], a Vercel GuardrailProvider that composes with OPA, an audit log and OpenTelemetry bridge, Bun/Deno/edge proofs in CI, a threat model and an SBOM on every release. Rule semantics did not change; 29 patterns were rewritten to linear time.
 
