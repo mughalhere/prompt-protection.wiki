@@ -16,7 +16,7 @@ Any internal throw (a rule, a policy, a sink resolver, a classifier adapter) yie
 
 ## Regex safety
 
-Every regex the library runs on untrusted text, 149 at 4.1.0, is fuzzed with [`recheck`](https://makenowjust-labs.github.io/recheck/) in CI (`npm run test:redos`). A `vulnerable` verdict fails the build; `unknown` passes only through a justified allowlist entry. The first run found 28 polynomial patterns in 3.0.0 (two quartic) and one more once the fuzzer had time. All 29 were rewritten to linear forms and no benchmark number moved. The allowlist is empty.
+Every regex the library runs on untrusted text, 149 at 4.2.0, is fuzzed with [`recheck`](https://makenowjust-labs.github.io/recheck/) in CI (`npm run test:redos`). A `vulnerable` verdict fails the build; `unknown` passes only through a justified allowlist entry. The first run found 28 polynomial patterns in 3.0.0 (two quartic) and one more once the fuzzer had time. All 29 were rewritten to linear forms and no benchmark number moved. The allowlist is empty.
 
 ## No telemetry, no dependencies
 

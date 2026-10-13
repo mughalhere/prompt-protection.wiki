@@ -95,7 +95,7 @@ const { text, marker } = spotlight(toolResult, { mode: 'datamark' });
 system += spotlightInstruction('datamark', marker);
 ```
 
-The guard composes with it: `createGuard({ spotlight: 'datamark' })` shows the model marked text while tainting the original, and unmarks arguments before flow detection so a copied span still matches.
+The guard composes with it: `createGuard({ spotlight: 'datamark' })` shows the model marked text while tainting the original, and unmarks arguments before flow detection so a copied span still matches. Since 4.2 `createBoundary({ mode, marker?, label? })` fixes one marker for its lifetime and returns `mark`, `unmark` and `instruction`, so one system-prompt sentence covers every tool result the guard marks; pass the boundary as `createGuard({ spotlight: boundary })`. `/spotlight` is stable tier from 4.2.
 
 ## Canaries
 

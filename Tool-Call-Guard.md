@@ -57,6 +57,9 @@ In evaluation order. The most severe verdict wins.
 |---|---|---|
 | `approval-mismatch` (4.1) | block | a confirmed approval exists for this call id but the arguments changed since the card was shown |
 | `approval-expired` (4.1) | confirm | the matching approval expired or was already spent |
+| `tool-unpinned` (4.2) | block | `requireLock` is set and no lock is installed, or a lock is installed and the tool is not in it |
+| `tool-drift` (4.2) | block or confirm | a pinned tool's definition (name, description, schema, annotations) changed since the lock; `LockOptions.drift` picks the verdict |
+| `budget-exceeded` (4.2) | block or confirm | a configured budget is exceeded after counting this attempt; `onExceed` picks the verdict |
 | `plan-violation` | block | tool is outside the `plan()` allow-list |
 | `injection-source-flow` | block | a source that itself scored as injection flows into an exfil or exec sink |
 | `lineage-untrusted` (4.1) | block | a value whose lineage reaches a `blocked` source (memory entry, handoff, derivation) flows into an exfil or exec sink |
@@ -69,7 +72,24 @@ In evaluation order. The most severe verdict wins.
 
 `confirm` maps to `action: 'flag'` with `requiresConfirmation: true`; the Vercel bridge turns it into `user-approval`. Replace the list with `policies: [...]` or add your own `{ id, evaluate(ctx) }`. A minor may append policies, and an override replaces the whole list, so spread `DEFAULT_POLICIES` to keep up.
 
-Every decision carries `reasons: DecisionReason[]` (stable codes, highest severity first; see `docs/CONFORMANCE.md`), `depth` (sub-agent hops) and, when one applied, `approval`.
+Every decision carries `reasons: DecisionReason[]` (stable codes, highest severity first; see `docs/CONFORMANCE.md`), `depth` (sub-agent hops) and, when they applied, `approval`, `lock` and `budget`.
+
+## Pinned tools, annotations and budgets (4.2)
+
+```ts
+const lock = await guard.pin(tools);          // digests name, description, schema, annotations; never execute. Persist it.
+// next process: guard.lock(savedLock); await guard.verify(tools)
+guard.wrapTools(tools);                       // a redefined description now blocks with 'tool-drift'
+guard.checkToolCall({ toolName: 'new_tool', args });   // unlisted under a lock → 'tool-unpinned'
+
+createGuard({ budgets: { maxCallsPerTurn: 20, maxRepeatIdentical: 3, maxDepth: 2 } });
+// the 4th identical call, or the 21st this turn → 'budget-exceeded'; guard.budget() and guard.recordCost({ usd, tokens })
+
+import { createBoundary } from 'prompt-protection/spotlight';
+createGuard({ spotlight: createBoundary({ mode: 'datamark' }) });   // one marker, one system-prompt sentence: boundary.instruction
+```
+
+A lock digests what a tool *is* (poisoning lives in descriptions), so `wrapTools` after `pin` detects a runtime redefinition synchronously and `verify` re-checks a persisted lock by digest. `requireLock: true` refuses every call until a lock exists. Under a lock, and only under a lock, MCP annotations change sinks: `readOnlyHint: true` makes a tool a non-sink, and an unannotated tool the name heuristics cannot place resolves to the sink `unknown`, which counts as both exfil and exec, unless `annotationsDefault: 'heuristic'` or the tool is named in `sinks`. Unlocked guards resolve sinks exactly as before. Budgets are off unless configured; every attempt counts, blocked ones included, because a loop of blocked calls is still a loop.
 
 ## Taint across memory, sub-agents and approvals (4.1)
 

@@ -27,6 +27,9 @@ The base install declares zero runtime dependencies. Framework integrations (Exp
 **How do I report a false positive or request a rule?**
 Open an issue in the repository with the input and the `analyzePrompt()` output. Corpus additions and rules are welcome via PR, see CONTRIBUTING.md.
 
+**What changed in 4.2?**
+Static structure for the guard, all additive: tool pinning (`guard.pin` / `guard.lock` / `guard.verify`, a lock digests each tool's name, description, schema and annotations, so an unlisted tool is `tool-unpinned` and a redefined one `tool-drift`), MCP annotations honoured under a lock (`readOnlyHint` makes a non-sink; an unannotated, unplaceable tool becomes the `unknown` sink unless you opt out), budgets per turn, per tool, identical repeats, sub-agent depth and cost (`budget-exceeded`), and `createBoundary` on `/spotlight`, which moved to the stable tier. Fifteen more multi-step dataset rows and three bench gates cover them. The release also carried five dependency bumps (one critical, two high) and a benchmark fix that made the latency gate measure the code rather than the CI runner.
+
 **What changed in 4.0 and 4.1?**
 4.0 is a surface cut, not a behaviour change: the root entry exports only the stable tier, engine plumbing moved to `prompt-protection/internal`, result unions became open so additions are not breaking, and `docs/API_STABILITY.md` names the tiers and the release cadence (majors at least six months apart, with a migration document). 4.1 is additive to the guard: canonical JSON (RFC 8785) and digests, stable reason codes on every decision, memory lineage (`memoryRead`, `derive`), sub-agent handoffs (`fork`, `handoff`, `absorb`), approval integrity (`approvalCard`, `confirm`), split-identifier detection, two new rules closing the documented `af-037` miss, and a numbered conformance suite (`docs/CONFORMANCE.md`). 4.0 verdicts on the original 100 agent-flow rows are unchanged and gated.
 
